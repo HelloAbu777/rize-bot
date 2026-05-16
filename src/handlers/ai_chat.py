@@ -11,10 +11,46 @@ from src.database.conversations import (
     get_recent_messages,
 )
 from src.database.users import touch_last_active
+from src.gauth.credentials import get_credentials
 from src.keyboards.main_menu import build_action_panel
 from src.locales import uz
 
 logger = logging.getLogger(__name__)
+
+NEEDS_GOOGLE_TOOLS = {
+    "calendar_create_event",
+    "calendar_list_events",
+    "gmail_send",
+    "gmail_list_recent",
+    "drive_upload_text",
+    "drive_search",
+}
+
+
+async def _execute_tool(context, user_id, tool_name, args) -> dict:
+    """Execute a tool. Returns dict suitable as function_response."""
+    config = context.bot_data["config"]
+    pool = context.bot_data["db_pool"]
+    registry = context.bot_data.get("tool_registry")
+
+    if registry is None or registry.get(tool_name) is None:
+        return {"ok": False, "error": "Tool not available"}
+
+    if tool_name in NEEDS_GOOGLE_TOOLS:
+        cipher = context.bot_data.get("token_cipher")
+        if cipher is None:
+            return {"ok": False, "error": "Google integration is not configured."}
+        creds = await get_credentials(
+            pool, cipher, user_id, config.google_client_id, config.google_client_secret
+        )
+        if creds is None:
+            return {
+                "ok": False,
+                "error": "User has not connected Google. Ask them to use the '🔐 Google ulash' button.",
+            }
+        return await registry.execute(tool_name, args, creds=creds)
+
+    return await registry.execute(tool_name, args)
 
 
 async def ai_chat_handler(update: Update, context: ContextTypes.DEFAULT_TYPE) -> None:
@@ -25,6 +61,8 @@ async def ai_chat_handler(update: Update, context: ContextTypes.DEFAULT_TYPE) ->
     ai_client = context.bot_data["ai_client"]
     rate_limiter = context.bot_data["rate_limiter"]
     config = context.bot_data["config"]
+    registry = context.bot_data.get("tool_registry")
+    tool_declarations = registry.to_gemini_declarations() if registry else []
 
     if not rate_limiter.check(user_id):
         logger.debug("User %s hit rate limit", user_id)
@@ -53,7 +91,23 @@ async def ai_chat_handler(update: Update, context: ContextTypes.DEFAULT_TYPE) ->
 
         await add_message(pool, conv["id"], "user", text)
 
-        reply = await ai_client.chat(history, text)
+        if tool_declarations:
+            first = await ai_client.chat_with_tools(history, text, tool_declarations)
+        else:
+            reply = await ai_client.chat(history, text)
+            first = {"type": "text", "text": reply}
+
+        if first["type"] == "function_call":
+            tool_name = first["name"]
+            args = first["args"]
+            logger.info("AI requested tool %s for user %s", tool_name, user_id)
+            tool_result = await _execute_tool(context, user_id, tool_name, args)
+            reply = await ai_client.chat_with_tool_result(
+                history, text, tool_name, args, tool_result
+            )
+        else:
+            reply = first["text"]
+
         if not reply:
             reply = uz.AI_UNAVAILABLE_MSG
 

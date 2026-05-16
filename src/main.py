@@ -36,6 +36,10 @@ from src.handlers.start import start_handler
 from src.handlers.stubs import stub_handler
 from src.handlers.voice import voice_handler
 from src.logger import setup_logger
+from src.tools import calendar as calendar_tools
+from src.tools import drive as drive_tools
+from src.tools import gmail as gmail_tools
+from src.tools.registry import ToolRegistry
 from src.webserver import build_app
 
 logger = logging.getLogger(__name__)
@@ -70,6 +74,12 @@ async def post_init(application: Application) -> None:
     application.bot_data["state_serializer"] = state_serializer
 
     if config.google_oauth_enabled():
+        registry = ToolRegistry()
+        calendar_tools.register(registry)
+        gmail_tools.register(registry)
+        drive_tools.register(registry)
+        application.bot_data["tool_registry"] = registry
+        logger.info("Registered %d AI tools", len(registry.names()))
         cipher = TokenCipher(config.token_encryption_key)
         application.bot_data["token_cipher"] = cipher
 
