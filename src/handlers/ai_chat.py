@@ -30,6 +30,8 @@ NEEDS_GOOGLE_TOOLS = {
     "drive_search",
 }
 
+NEEDS_USER_ID_TOOLS = {"schedule_message"}
+
 # Map reply-keyboard button labels to their handler functions.
 BUTTON_ROUTES = {
     uz.BTN_CALENDAR: stub_text_handler,
@@ -62,6 +64,9 @@ async def _execute_tool(context, user_id, tool_name, args) -> dict:
                 "error": "User has not connected Google. Ask them to press the '🔐 Google ulash' button.",
             }
         return await registry.execute(tool_name, args, creds=creds)
+
+    if tool_name in NEEDS_USER_ID_TOOLS:
+        return await registry.execute(tool_name, args, user_id=user_id)
 
     return await registry.execute(tool_name, args)
 

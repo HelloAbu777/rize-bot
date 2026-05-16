@@ -34,6 +34,7 @@ from src.reminders import reminder_loop
 from src.tools import calendar as calendar_tools
 from src.tools import drive as drive_tools
 from src.tools import gmail as gmail_tools
+from src.tools import schedule as schedule_tools
 from src.tools.registry import ToolRegistry
 from src.webserver import build_app
 
@@ -96,14 +97,20 @@ async def post_init(application: Application) -> None:
     state_serializer = make_state_serializer(config.bot_token)
     application.bot_data["state_serializer"] = state_serializer
 
+    # Scheduling works without Google — register it always.
+    registry = ToolRegistry()
+    schedule_tools.register(registry, pool)
+
     if config.google_oauth_enabled():
-        registry = ToolRegistry()
         calendar_tools.register(registry)
         gmail_tools.register(registry)
         drive_tools.register(registry)
-        application.bot_data["tool_registry"] = registry
-        logger.info("Registered %d AI tools", len(registry.names()))
 
+    application.bot_data["tool_registry"] = registry
+    logger.info("Registered %d AI tools: %s", len(registry.names()), ", ".join(registry.names()))
+
+    cipher = None
+    if config.google_oauth_enabled():
         cipher = TokenCipher(config.token_encryption_key)
         application.bot_data["token_cipher"] = cipher
 
@@ -124,14 +131,14 @@ async def post_init(application: Application) -> None:
             config.oauth_callback_host,
             config.oauth_callback_port,
         )
-
-        reminder_task = asyncio.create_task(reminder_loop(pool, cipher, application.bot, config))
-        application.bot_data["reminder_task"] = reminder_task
-        logger.info("Reminder loop started")
     else:
         logger.info(
             "Google OAuth not configured (GOOGLE_CLIENT_ID empty) — skipping callback server"
         )
+
+    reminder_task = asyncio.create_task(reminder_loop(pool, cipher, application.bot, config))
+    application.bot_data["reminder_task"] = reminder_task
+    logger.info("Reminder loop started")
 
     logger.info(
         "R.I.Z.E bot started (version=%s, token=%s, model=%s)",

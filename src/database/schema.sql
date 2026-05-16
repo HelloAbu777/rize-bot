@@ -51,3 +51,15 @@ CREATE TABLE IF NOT EXISTS event_reminders_sent (
 );
 
 CREATE INDEX IF NOT EXISTS idx_event_reminders_sent_at ON event_reminders_sent(sent_at);
+
+CREATE TABLE IF NOT EXISTS scheduled_messages (
+    id          BIGSERIAL PRIMARY KEY,
+    user_id     BIGINT NOT NULL REFERENCES users(telegram_id) ON DELETE CASCADE,
+    message     TEXT NOT NULL,
+    send_at     TIMESTAMPTZ NOT NULL,
+    sent_at     TIMESTAMPTZ,
+    created_at  TIMESTAMPTZ DEFAULT NOW()
+);
+
+CREATE INDEX IF NOT EXISTS idx_scheduled_pending
+    ON scheduled_messages(send_at) WHERE sent_at IS NULL;

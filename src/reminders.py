@@ -10,6 +10,7 @@ from telegram.constants import ParseMode
 
 from src.ai.prompts import TASHKENT_TZ
 from src.config import Config
+from src.database.scheduled import pop_due_messages
 from src.gauth.credentials import get_credentials
 from src.gauth.tokens import TokenCipher
 from src.locales import uz
@@ -150,21 +151,49 @@ async def _check_user(
         logger.exception("Reminder check failed for user %s", user_id)
 
 
+async def _send_scheduled_messages(pool: asyncpg.Pool, bot: Bot) -> None:
+    """Send any due scheduled messages."""
+    now = datetime.now(UTC)
+    due = await pop_due_messages(pool, now)
+    for item in due:
+        try:
+            await bot.send_message(chat_id=item["user_id"], text=item["message"])
+            logger.info(
+                "Sent scheduled message %s to user %s (was due %s)",
+                item["id"],
+                item["user_id"],
+                item["send_at"].isoformat(),
+            )
+        except Exception:
+            logger.exception(
+                "Failed to send scheduled message %s to user %s", item["id"], item["user_id"]
+            )
+
+
 async def reminder_loop(
     pool: asyncpg.Pool,
-    cipher: TokenCipher,
+    cipher: TokenCipher | None,
     bot: Bot,
     config: Config,
 ) -> None:
-    """Long-running task: tick every CHECK_INTERVAL_SECONDS and check all connected users."""
+    """Long-running task: tick every CHECK_INTERVAL_SECONDS.
+
+    Always sends due scheduled messages. Also checks Calendar events for users
+    with Google connected (only when cipher is provided).
+    """
     logger.info(
-        "Reminder loop started (check every %ss, lead %s min)", CHECK_INTERVAL_SECONDS, LEAD_MINUTES
+        "Reminder loop started (check every %ss, lead %s min, calendar=%s)",
+        CHECK_INTERVAL_SECONDS,
+        LEAD_MINUTES,
+        "yes" if cipher else "no",
     )
     while True:
         try:
-            user_ids = await _list_connected_user_ids(pool)
-            for user_id in user_ids:
-                await _check_user(pool, cipher, bot, config, user_id)
+            await _send_scheduled_messages(pool, bot)
+            if cipher is not None:
+                user_ids = await _list_connected_user_ids(pool)
+                for user_id in user_ids:
+                    await _check_user(pool, cipher, bot, config, user_id)
         except asyncio.CancelledError:
             logger.info("Reminder loop cancelled")
             raise

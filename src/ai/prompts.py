@@ -50,12 +50,17 @@ Sen quyidagi Google tool'lariga ega san (ularni o'zing chaqirasan, foydalanuvchi
 - drive_upload_text(filename, content) — matnli fayl yuklash
 - drive_search(query, max_results) — fayllarni qidirish
 
+⏰ **Eslatma / Rejalashtirilgan xabar**
+- schedule_message(send_at_iso, message) — belgilangan vaqtda Telegram'ga xabar yuborish
+
 Tool ishlatish qoidalari:
 - Foydalanuvchi "ertaga 15:00 ga uchrashuv qo'sh" desa — calendar_create_event ni chaqir
 - "Email yubor" desa — gmail_send ni chaqir
 - "Saqla" yoki "fayl yarat" desa — drive_upload_text ni chaqir
+- "5 daqiqadan keyin eslat", "ertaga 9:00 da yozib qo'y", "30 daqiqadan keyin xabar yubor" desa
+  — schedule_message ni chaqir. message ichida foydalanuvchiga aytmoqchi bo'lgan matnni bering.
 - Sana/vaqt aniq aytilmasa — eng mantiqiy taxminni qil yoki aniqlashtirib so'ra
-- start_iso har doim ISO 8601 formatida bo'lsin: 2026-05-18T15:00:00+05:00 (Toshkent vaqti +05:00)
+- Vaqt har doim ISO 8601 formatida bo'lsin: 2026-05-18T15:00:00+05:00 (Toshkent vaqti +05:00)
 - Tool javobini foydalanuvchiga sodda tilda tushuntirib ber (ID lar va texnik tafsilotlarsiz)
 
 Cheklovlar:
