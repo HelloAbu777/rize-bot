@@ -4,7 +4,7 @@ from telegram import Update
 from telegram.ext import ContextTypes
 
 from src.database.users import upsert_user
-from src.keyboards.main_menu import build_main_menu
+from src.keyboards.main_menu import build_action_panel
 from src.locales import uz
 
 logger = logging.getLogger(__name__)
@@ -32,5 +32,5 @@ async def start_handler(update: Update, context: ContextTypes.DEFAULT_TYPE) -> N
 
     await update.message.reply_text(
         uz.WELCOME_MSG.format(first_name=user.first_name or "do'st"),
-        reply_markup=build_main_menu(),
+        reply_markup=build_action_panel(),
     )
