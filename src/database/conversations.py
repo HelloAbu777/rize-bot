@@ -11,63 +11,61 @@ async def get_or_create_active(pool: asyncpg.Pool, user_id: int, timeout_hours: 
     Closes (sets is_active=FALSE) any active conversation older than
     timeout_hours and creates a fresh one.
     """
-    async with pool.acquire() as conn:
-        async with conn.transaction():
-            row = await conn.fetchrow(
+    async with pool.acquire() as conn, conn.transaction():
+        row = await conn.fetchrow(
+            """
+            SELECT id, user_id, started_at, last_message_at, is_active
+            FROM conversations
+            WHERE user_id = $1 AND is_active = TRUE
+            ORDER BY id DESC
+            LIMIT 1
+            FOR UPDATE
+            """,
+            user_id,
+        )
+
+        if row is not None:
+            stale = await conn.fetchval(
                 """
-                SELECT id, user_id, started_at, last_message_at, is_active
-                FROM conversations
-                WHERE user_id = $1 AND is_active = TRUE
-                ORDER BY id DESC
-                LIMIT 1
-                FOR UPDATE
+                SELECT last_message_at < NOW() - ($1 || ' hours')::INTERVAL
+                FROM conversations WHERE id = $2
                 """,
-                user_id,
+                str(timeout_hours),
+                row["id"],
+            )
+            if not stale:
+                return dict(row)
+            await conn.execute(
+                "UPDATE conversations SET is_active = FALSE WHERE id = $1",
+                row["id"],
             )
 
-            if row is not None:
-                stale = await conn.fetchval(
-                    """
-                    SELECT last_message_at < NOW() - ($1 || ' hours')::INTERVAL
-                    FROM conversations WHERE id = $2
-                    """,
-                    str(timeout_hours),
-                    row["id"],
-                )
-                if not stale:
-                    return dict(row)
-                await conn.execute(
-                    "UPDATE conversations SET is_active = FALSE WHERE id = $1",
-                    row["id"],
-                )
-
-            new_row = await conn.fetchrow(
-                """
-                INSERT INTO conversations (user_id) VALUES ($1)
-                RETURNING id, user_id, started_at, last_message_at, is_active
-                """,
-                user_id,
-            )
-            logger.info("Created new conversation %s for user %s", new_row["id"], user_id)
-            return dict(new_row)
+        new_row = await conn.fetchrow(
+            """
+            INSERT INTO conversations (user_id) VALUES ($1)
+            RETURNING id, user_id, started_at, last_message_at, is_active
+            """,
+            user_id,
+        )
+        logger.info("Created new conversation %s for user %s", new_row["id"], user_id)
+        return dict(new_row)
 
 
 async def add_message(pool: asyncpg.Pool, conversation_id: int, role: str, content: str) -> None:
     """Append a message to a conversation and update last_message_at."""
     if role not in ("user", "model"):
         raise ValueError(f"Invalid role: {role}")
-    async with pool.acquire() as conn:
-        async with conn.transaction():
-            await conn.execute(
-                "INSERT INTO messages (conversation_id, role, content) VALUES ($1, $2, $3)",
-                conversation_id,
-                role,
-                content,
-            )
-            await conn.execute(
-                "UPDATE conversations SET last_message_at = NOW() WHERE id = $1",
-                conversation_id,
-            )
+    async with pool.acquire() as conn, conn.transaction():
+        await conn.execute(
+            "INSERT INTO messages (conversation_id, role, content) VALUES ($1, $2, $3)",
+            conversation_id,
+            role,
+            content,
+        )
+        await conn.execute(
+            "UPDATE conversations SET last_message_at = NOW() WHERE id = $1",
+            conversation_id,
+        )
 
 
 async def get_recent_messages(pool: asyncpg.Pool, conversation_id: int, limit: int) -> list[dict]:
