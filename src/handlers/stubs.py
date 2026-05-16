@@ -8,12 +8,7 @@ from src.locales import uz
 logger = logging.getLogger(__name__)
 
 
-async def stub_handler(update: Update, context: ContextTypes.DEFAULT_TYPE) -> None:
-    """Handle all `stub:*` callbacks with a 'coming soon' alert."""
-    query = update.callback_query
-    await query.answer(text=uz.COMING_SOON, show_alert=True)
-    logger.debug(
-        "User %s clicked stub button %s",
-        update.effective_user.id,
-        query.data,
-    )
+async def stub_text_handler(update: Update, context: ContextTypes.DEFAULT_TYPE) -> None:
+    """Triggered when user presses Calendar/Gmail/Drive reply keyboard buttons."""
+    await update.message.reply_text(uz.COMING_SOON)
+    logger.debug("User %s pressed stub button %r", update.effective_user.id, update.message.text)

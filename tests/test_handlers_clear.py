@@ -5,10 +5,18 @@ import pytest
 from src.database.conversations import get_or_create_active
 from src.database.users import upsert_user
 from src.handlers.clear import (
-    clear_confirm_handler,
     clear_no_handler,
+    clear_text_handler,
     clear_yes_handler,
 )
+
+
+def _make_text_update(user_id: int):
+    update = MagicMock()
+    update.effective_user.id = user_id
+    update.message = MagicMock()
+    update.message.reply_text = AsyncMock()
+    return update
 
 
 def _make_callback_update(user_id: int, data: str):
@@ -22,14 +30,13 @@ def _make_callback_update(user_id: int, data: str):
 
 
 @pytest.mark.asyncio
-async def test_clear_confirm_shows_dialog():
-    update = _make_callback_update(300, "clear:confirm")
+async def test_clear_text_handler_shows_inline_confirm():
+    update = _make_text_update(300)
     context = MagicMock()
-    await clear_confirm_handler(update, context)
+    await clear_text_handler(update, context)
 
-    update.callback_query.answer.assert_awaited_once()
-    update.callback_query.edit_message_text.assert_awaited_once()
-    args, kwargs = update.callback_query.edit_message_text.call_args
+    update.message.reply_text.assert_awaited_once()
+    args, kwargs = update.message.reply_text.call_args
     assert "aminmisiz" in args[0].lower()
     assert "reply_markup" in kwargs
 
@@ -50,9 +57,8 @@ async def test_clear_yes_closes_conversation(db_pool):
         assert row["is_active"] is False
 
     update.callback_query.edit_message_text.assert_awaited_once()
-    args, kwargs = update.callback_query.edit_message_text.call_args
+    args, _ = update.callback_query.edit_message_text.call_args
     assert "tozalandi" in args[0].lower()
-    assert "reply_markup" in kwargs
 
 
 @pytest.mark.asyncio

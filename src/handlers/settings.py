@@ -4,7 +4,7 @@ from telegram import Update
 from telegram.ext import ContextTypes
 
 from src.database.users import get_user
-from src.keyboards.main_menu import build_action_panel
+from src.keyboards.main_menu import build_reply_keyboard
 from src.locales import uz
 
 logger = logging.getLogger(__name__)
@@ -31,6 +31,6 @@ async def settings_command_handler(update: Update, context: ContextTypes.DEFAULT
             username_display=username_display,
             created_at=user["created_at"].strftime("%Y-%m-%d"),
         ),
-        reply_markup=build_action_panel(),
+        reply_markup=build_reply_keyboard(),
     )
     logger.debug("User %s opened settings", user["telegram_id"])

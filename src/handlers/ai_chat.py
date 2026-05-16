@@ -12,7 +12,11 @@ from src.database.conversations import (
 )
 from src.database.users import touch_last_active
 from src.gauth.credentials import get_credentials
-from src.keyboards.main_menu import build_action_panel
+from src.handlers.clear import clear_text_handler
+from src.handlers.google_link import google_link_text_handler
+from src.handlers.help import help_command_handler
+from src.handlers.stubs import stub_text_handler
+from src.keyboards.main_menu import build_reply_keyboard
 from src.locales import uz
 
 logger = logging.getLogger(__name__)
@@ -26,9 +30,18 @@ NEEDS_GOOGLE_TOOLS = {
     "drive_search",
 }
 
+# Map reply-keyboard button labels to their handler functions.
+BUTTON_ROUTES = {
+    uz.BTN_CALENDAR: stub_text_handler,
+    uz.BTN_GMAIL: stub_text_handler,
+    uz.BTN_DRIVE: stub_text_handler,
+    uz.BTN_GOOGLE_LINK: google_link_text_handler,
+    uz.BTN_HELP: help_command_handler,
+    uz.BTN_CLEAR: clear_text_handler,
+}
+
 
 async def _execute_tool(context, user_id, tool_name, args) -> dict:
-    """Execute a tool. Returns dict suitable as function_response."""
     config = context.bot_data["config"]
     pool = context.bot_data["db_pool"]
     registry = context.bot_data.get("tool_registry")
@@ -46,7 +59,7 @@ async def _execute_tool(context, user_id, tool_name, args) -> dict:
         if creds is None:
             return {
                 "ok": False,
-                "error": "User has not connected Google. Ask them to use the '🔐 Google ulash' button.",
+                "error": "User has not connected Google. Ask them to press the '🔐 Google ulash' button.",
             }
         return await registry.execute(tool_name, args, creds=creds)
 
@@ -54,9 +67,15 @@ async def _execute_tool(context, user_id, tool_name, args) -> dict:
 
 
 async def ai_chat_handler(update: Update, context: ContextTypes.DEFAULT_TYPE) -> None:
-    user_id = update.effective_user.id
     text = update.message.text
 
+    # Route reply-keyboard button taps to their dedicated handlers.
+    handler = BUTTON_ROUTES.get(text)
+    if handler is not None:
+        await handler(update, context)
+        return
+
+    user_id = update.effective_user.id
     pool = context.bot_data["db_pool"]
     ai_client = context.bot_data["ai_client"]
     rate_limiter = context.bot_data["rate_limiter"]
@@ -77,7 +96,7 @@ async def ai_chat_handler(update: Update, context: ContextTypes.DEFAULT_TYPE) ->
         )
     except Exception:
         logger.exception("Failed to get/create conversation for user %s", user_id)
-        await update.message.reply_text(uz.GENERIC_ERROR_MSG, reply_markup=build_action_panel())
+        await update.message.reply_text(uz.GENERIC_ERROR_MSG, reply_markup=build_reply_keyboard())
         return
 
     try:
@@ -114,12 +133,14 @@ async def ai_chat_handler(update: Update, context: ContextTypes.DEFAULT_TYPE) ->
         await add_message(pool, conv["id"], "model", reply)
     except GeminiError:
         logger.warning("Gemini error for user %s", user_id)
-        await update.message.reply_text(uz.AI_UNAVAILABLE_MSG, reply_markup=build_action_panel())
+        await update.message.reply_text(uz.AI_UNAVAILABLE_MSG, reply_markup=build_reply_keyboard())
         return
     except Exception:
         logger.exception("Unexpected error in ai_chat for user %s", user_id)
-        await update.message.reply_text(uz.GENERIC_ERROR_MSG, reply_markup=build_action_panel())
+        await update.message.reply_text(uz.GENERIC_ERROR_MSG, reply_markup=build_reply_keyboard())
         return
 
-    await update.message.reply_text(reply, reply_markup=build_action_panel())
+    # Successful AI response: no inline panel, but include reply keyboard to ensure
+    # it's restored if the user dismissed it.
+    await update.message.reply_text(reply, reply_markup=build_reply_keyboard())
     logger.debug("Replied to user %s in conversation %s", user_id, conv["id"])

@@ -19,21 +19,13 @@ from src.database.pool import close_pool, create_pool, init_schema
 from src.gauth.oauth import make_state_serializer
 from src.gauth.tokens import TokenCipher
 from src.handlers.ai_chat import ai_chat_handler
-from src.handlers.clear import (
-    clear_confirm_handler,
-    clear_no_handler,
-    clear_yes_handler,
-)
+from src.handlers.clear import clear_no_handler, clear_yes_handler
 from src.handlers.errors import error_handler
-from src.handlers.google_link import (
-    google_disconnect_command_handler,
-    google_link_handler,
-)
-from src.handlers.help import help_callback_handler, help_command_handler
+from src.handlers.google_link import google_disconnect_command_handler
+from src.handlers.help import help_command_handler
 from src.handlers.non_text import non_text_handler
 from src.handlers.settings import settings_command_handler
 from src.handlers.start import start_handler
-from src.handlers.stubs import stub_handler
 from src.handlers.voice import voice_handler
 from src.logger import setup_logger
 from src.tools import calendar as calendar_tools
@@ -80,6 +72,7 @@ async def post_init(application: Application) -> None:
         drive_tools.register(registry)
         application.bot_data["tool_registry"] = registry
         logger.info("Registered %d AI tools", len(registry.names()))
+
         cipher = TokenCipher(config.token_encryption_key)
         application.bot_data["token_cipher"] = cipher
 
@@ -154,15 +147,11 @@ def main() -> None:
     application.add_handler(CommandHandler("settings", settings_command_handler))
     application.add_handler(CommandHandler("disconnect", google_disconnect_command_handler))
 
-    # Callbacks
-    application.add_handler(CallbackQueryHandler(help_callback_handler, pattern="^menu:help$"))
-    application.add_handler(CallbackQueryHandler(clear_confirm_handler, pattern="^clear:confirm$"))
+    # Inline callback queries (transient confirm dialogs only)
     application.add_handler(CallbackQueryHandler(clear_yes_handler, pattern="^clear:yes$"))
     application.add_handler(CallbackQueryHandler(clear_no_handler, pattern="^clear:no$"))
-    application.add_handler(CallbackQueryHandler(google_link_handler, pattern="^stub:google_link$"))
-    application.add_handler(CallbackQueryHandler(stub_handler, pattern="^stub:"))
 
-    # Text -> AI
+    # Text -> AI (also routes reply-keyboard button taps internally)
     application.add_handler(MessageHandler(filters.TEXT & ~filters.COMMAND, ai_chat_handler))
 
     # Voice -> AI multimodal

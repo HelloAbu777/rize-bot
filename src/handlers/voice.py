@@ -11,7 +11,7 @@ from src.database.conversations import (
     get_recent_messages,
 )
 from src.database.users import touch_last_active
-from src.keyboards.main_menu import build_action_panel
+from src.keyboards.main_menu import build_reply_keyboard
 from src.locales import uz
 
 logger = logging.getLogger(__name__)
@@ -40,7 +40,7 @@ async def voice_handler(update: Update, context: ContextTypes.DEFAULT_TYPE) -> N
         audio_bytes = bytes(await voice_file.download_as_bytearray())
     except Exception:
         logger.exception("Failed to download voice file for user %s", user_id)
-        await update.message.reply_text(uz.VOICE_ERROR_MSG, reply_markup=build_action_panel())
+        await update.message.reply_text(uz.VOICE_ERROR_MSG, reply_markup=build_reply_keyboard())
         return
 
     try:
@@ -49,7 +49,7 @@ async def voice_handler(update: Update, context: ContextTypes.DEFAULT_TYPE) -> N
         )
     except Exception:
         logger.exception("Failed to get/create conversation for user %s", user_id)
-        await update.message.reply_text(uz.GENERIC_ERROR_MSG, reply_markup=build_action_panel())
+        await update.message.reply_text(uz.GENERIC_ERROR_MSG, reply_markup=build_reply_keyboard())
         return
 
     try:
@@ -64,7 +64,7 @@ async def voice_handler(update: Update, context: ContextTypes.DEFAULT_TYPE) -> N
         transcript, reply = await ai_client.chat_with_audio(history, audio_bytes, mime_type)
 
         if not reply:
-            await update.message.reply_text(uz.VOICE_ERROR_MSG, reply_markup=build_action_panel())
+            await update.message.reply_text(uz.VOICE_ERROR_MSG, reply_markup=build_reply_keyboard())
             return
 
         user_msg_content = f"[Audio]: {transcript}" if transcript else "[Audio]"
@@ -72,14 +72,13 @@ async def voice_handler(update: Update, context: ContextTypes.DEFAULT_TYPE) -> N
         await add_message(pool, conv["id"], "model", reply)
     except GeminiError:
         logger.warning("Gemini audio error for user %s", user_id)
-        await update.message.reply_text(uz.VOICE_ERROR_MSG, reply_markup=build_action_panel())
+        await update.message.reply_text(uz.VOICE_ERROR_MSG, reply_markup=build_reply_keyboard())
         return
     except Exception:
         logger.exception("Unexpected error in voice_handler for user %s", user_id)
-        await update.message.reply_text(uz.GENERIC_ERROR_MSG, reply_markup=build_action_panel())
+        await update.message.reply_text(uz.GENERIC_ERROR_MSG, reply_markup=build_reply_keyboard())
         return
 
     full_reply = f"{uz.VOICE_TRANSCRIBED_PREFIX}{transcript}\n\n{reply}" if transcript else reply
-
-    await update.message.reply_text(full_reply, reply_markup=build_action_panel())
+    await update.message.reply_text(full_reply, reply_markup=build_reply_keyboard())
     logger.debug("Replied to voice from user %s in conversation %s", user_id, conv["id"])
