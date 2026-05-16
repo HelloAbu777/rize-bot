@@ -55,3 +55,63 @@ class GeminiClient:
             raise GeminiError(str(e)) from e
 
         return response.text or ""
+
+    async def chat_with_audio(
+        self,
+        history: list[dict],
+        audio_bytes: bytes,
+        mime_type: str,
+    ) -> tuple[str, str]:
+        """Send audio + history to Gemini. Returns (transcript, reply).
+
+        Asks Gemini to format response as:
+            TRANSKRIPSIYA: <user's words>
+
+            JAVOB: <AI reply>
+
+        If the format isn't matched, transcript is empty and the full text is the reply.
+        """
+        contents = [{"role": msg["role"], "parts": [{"text": msg["content"]}]} for msg in history]
+        contents.append(
+            {
+                "role": "user",
+                "parts": [
+                    {"inline_data": {"mime_type": mime_type, "data": audio_bytes}},
+                    {
+                        "text": (
+                            "Ovoz xabarini transkripsiya qil va keyin javob ber. "
+                            "Javobingni shu formatda qaytar:\n\n"
+                            "TRANSKRIPSIYA: <ovoz yozuvi>\n\n"
+                            "JAVOB: <sizning odatiy javobingiz>"
+                        )
+                    },
+                ],
+            }
+        )
+
+        try:
+            response = await self._client.aio.models.generate_content(
+                model=self._model,
+                contents=contents,
+                config=types.GenerateContentConfig(
+                    system_instruction=self._system_prompt,
+                    temperature=self._temperature,
+                    max_output_tokens=self._max_output_tokens,
+                ),
+            )
+        except Exception as e:
+            logger.warning("Gemini audio call failed: %s", e)
+            raise GeminiError(str(e)) from e
+
+        text = response.text or ""
+        return _parse_audio_response(text)
+
+
+def _parse_audio_response(text: str) -> tuple[str, str]:
+    """Parse 'TRANSKRIPSIYA: ...\\n\\nJAVOB: ...' format."""
+    if "TRANSKRIPSIYA:" not in text or "JAVOB:" not in text:
+        return "", text.strip()
+    transcript_part, _, rest = text.partition("JAVOB:")
+    transcript = transcript_part.replace("TRANSKRIPSIYA:", "").strip()
+    reply = rest.strip()
+    return transcript, reply

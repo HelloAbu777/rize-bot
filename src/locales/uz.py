@@ -45,7 +45,13 @@ GENERIC_ERROR_MSG = (
 
 AI_UNAVAILABLE_MSG = "⚠️ AI hozir mavjud emas. Iltimos, biroz vaqtdan keyin qayta urinib ko'ring."
 
-NON_TEXT_MSG = "Hozir men faqat matn bilan ishlayman.\nRasm, fayl yoki ovoz yaqin orada qo'shiladi."
+NON_TEXT_MSG = (
+    "Hozir men faqat matn va ovoz bilan ishlayman.\nRasm va fayllar yaqin orada qo'shiladi."
+)
+
+VOICE_LISTENING_MSG = "🎙 Eshityapman..."
+VOICE_TRANSCRIBED_PREFIX = "🎙 Sizning ovozingiz: "
+VOICE_ERROR_MSG = "⚠️ Ovozni tushunolmadim. Iltimos, qayta urinib ko'ring yoki matn yozing."
 
 CLEAR_CONFIRM_MSG = "🧹 Suhbat tarixini o'chirishga aminmisiz?"
 CLEAR_DONE_MSG = "✨ Suhbat tarixi tozalandi. Yangi suhbatni boshlashingiz mumkin."

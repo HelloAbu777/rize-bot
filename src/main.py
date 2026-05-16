@@ -26,6 +26,7 @@ from src.handlers.non_text import non_text_handler
 from src.handlers.settings import settings_command_handler
 from src.handlers.start import start_handler
 from src.handlers.stubs import stub_handler
+from src.handlers.voice import voice_handler
 from src.logger import setup_logger
 
 logger = logging.getLogger(__name__)
@@ -104,14 +105,13 @@ def main() -> None:
     # Text -> AI
     application.add_handler(MessageHandler(filters.TEXT & ~filters.COMMAND, ai_chat_handler))
 
-    # Non-text media
+    # Voice -> AI multimodal
+    application.add_handler(MessageHandler(filters.VOICE, voice_handler))
+
+    # Other non-text media (photo, audio file, document, sticker)
     application.add_handler(
         MessageHandler(
-            filters.PHOTO
-            | filters.VOICE
-            | filters.AUDIO
-            | filters.Document.ALL
-            | filters.Sticker.ALL,
+            filters.PHOTO | filters.AUDIO | filters.Document.ALL | filters.Sticker.ALL,
             non_text_handler,
         )
     )
