@@ -12,6 +12,8 @@ from telegram.ext import (
 )
 
 from src.ai.client import GeminiClient
+from src.ai.composite import CompositeAIClient
+from src.ai.grok_client import GrokClient
 from src.ai.prompts import build_system_prompt
 from src.ai.rate_limiter import RateLimiter
 from src.config import load_config
@@ -50,7 +52,7 @@ async def post_init(application: Application) -> None:
     await init_schema(pool)
     application.bot_data["db_pool"] = pool
 
-    ai_client = GeminiClient(
+    gemini = GeminiClient(
         api_key=config.gemini_api_key,
         model=config.gemini_model,
         system_prompt=build_system_prompt,
@@ -58,7 +60,35 @@ async def post_init(application: Application) -> None:
         max_output_tokens=config.gemini_max_output_tokens,
         timeout_seconds=config.gemini_timeout_seconds,
     )
+
+    grok = None
+    if config.grok_enabled():
+        grok = GrokClient(
+            api_key=config.grok_api_key,
+            model=config.grok_model,
+            system_prompt=build_system_prompt,
+            temperature=config.gemini_temperature,
+            max_output_tokens=config.gemini_max_output_tokens,
+            timeout_seconds=config.gemini_timeout_seconds,
+            base_url=config.grok_base_url,
+        )
+
+    provider = config.ai_provider
+    if provider == "grok" and grok is not None:
+        # Grok primary, Gemini fallback (for audio especially)
+        ai_client = CompositeAIClient(primary=grok, secondary=gemini, primary_name="grok")
+        active = "grok (primary) + gemini (fallback)"
+    elif provider == "gemini":
+        # Gemini only
+        ai_client = CompositeAIClient(primary=gemini, secondary=None, primary_name="gemini")
+        active = "gemini only"
+    else:
+        # auto: Gemini primary, Grok fallback if available
+        ai_client = CompositeAIClient(primary=gemini, secondary=grok, primary_name="gemini")
+        active = "gemini (primary) + grok (fallback)" if grok else "gemini only"
+
     application.bot_data["ai_client"] = ai_client
+    logger.info("AI provider: %s (mode=%s)", active, provider)
 
     rate_limiter = RateLimiter(max_per_minute=config.ai_rate_limit_per_minute)
     application.bot_data["rate_limiter"] = rate_limiter

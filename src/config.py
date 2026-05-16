@@ -20,12 +20,18 @@ class Config:
     # App
     app_version: str
     support_username: str
+    # AI provider selection: "gemini" | "grok" | "auto"
+    ai_provider: str
     # Gemini
     gemini_api_key: str
     gemini_model: str
     gemini_timeout_seconds: int
     gemini_temperature: float
     gemini_max_output_tokens: int
+    # Grok (xAI)
+    grok_api_key: str
+    grok_model: str
+    grok_base_url: str
     # AI conversation
     ai_history_limit: int
     ai_conversation_timeout_hours: int
@@ -43,6 +49,9 @@ class Config:
 
     def google_oauth_enabled(self) -> bool:
         return bool(self.google_client_id and self.google_client_secret)
+
+    def grok_enabled(self) -> bool:
+        return bool(self.grok_api_key)
 
 
 def load_config(env_path: Path | str = ".env") -> Config:
@@ -72,11 +81,15 @@ def load_config(env_path: Path | str = ".env") -> Config:
         log_file=values.get("LOG_FILE") or "logs/rize_bot.log",
         app_version=values.get("APP_VERSION") or "0.0.0",
         support_username=values.get("SUPPORT_USERNAME") or "unknown",
+        ai_provider=(values.get("AI_PROVIDER") or "auto").strip().lower(),
         gemini_api_key=values["GEMINI_API_KEY"],
         gemini_model=values.get("GEMINI_MODEL") or "gemini-2.5-flash",
         gemini_timeout_seconds=int(values.get("GEMINI_TIMEOUT_SECONDS") or 30),
         gemini_temperature=float(values.get("GEMINI_TEMPERATURE") or 0.7),
         gemini_max_output_tokens=int(values.get("GEMINI_MAX_OUTPUT_TOKENS") or 2048),
+        grok_api_key=values.get("GROK_API_KEY") or "",
+        grok_model=values.get("GROK_MODEL") or "grok-2-1212",
+        grok_base_url=values.get("GROK_BASE_URL") or "https://api.x.ai/v1",
         ai_history_limit=int(values.get("AI_HISTORY_LIMIT") or 200),
         ai_conversation_timeout_hours=int(values.get("AI_CONVERSATION_TIMEOUT_HOURS") or 24),
         ai_rate_limit_per_minute=int(values.get("AI_RATE_LIMIT_PER_MINUTE") or 20),
