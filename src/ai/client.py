@@ -29,6 +29,10 @@ class GeminiClient:
         self._max_output_tokens = max_output_tokens
         self._timeout_seconds = timeout_seconds
 
+    def _get_system_prompt(self) -> str:
+        """Return the system prompt; supports str or zero-arg callable."""
+        return self._system_prompt() if callable(self._system_prompt) else self._system_prompt
+
     async def chat(self, history: list[dict], user_message: str) -> str:
         """Send a chat request to Gemini.
 
@@ -45,7 +49,7 @@ class GeminiClient:
                 model=self._model,
                 contents=contents,
                 config=types.GenerateContentConfig(
-                    system_instruction=self._system_prompt,
+                    system_instruction=self._get_system_prompt(),
                     temperature=self._temperature,
                     max_output_tokens=self._max_output_tokens,
                 ),
@@ -94,7 +98,7 @@ class GeminiClient:
                 model=self._model,
                 contents=contents,
                 config=types.GenerateContentConfig(
-                    system_instruction=self._system_prompt,
+                    system_instruction=self._get_system_prompt(),
                     temperature=self._temperature,
                     max_output_tokens=self._max_output_tokens,
                 ),
@@ -126,7 +130,7 @@ class GeminiClient:
                 model=self._model,
                 contents=contents,
                 config=types.GenerateContentConfig(
-                    system_instruction=self._system_prompt,
+                    system_instruction=self._get_system_prompt(),
                     temperature=self._temperature,
                     max_output_tokens=self._max_output_tokens,
                     tools=tools_param,
@@ -167,7 +171,7 @@ class GeminiClient:
                 model=self._model,
                 contents=contents,
                 config=types.GenerateContentConfig(
-                    system_instruction=self._system_prompt,
+                    system_instruction=self._get_system_prompt(),
                     temperature=self._temperature,
                     max_output_tokens=self._max_output_tokens,
                 ),

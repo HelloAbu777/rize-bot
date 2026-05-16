@@ -12,7 +12,7 @@ from telegram.ext import (
 )
 
 from src.ai.client import GeminiClient
-from src.ai.prompts import SYSTEM_PROMPT
+from src.ai.prompts import build_system_prompt
 from src.ai.rate_limiter import RateLimiter
 from src.config import load_config
 from src.database.pool import close_pool, create_pool, init_schema
@@ -52,7 +52,7 @@ async def post_init(application: Application) -> None:
     ai_client = GeminiClient(
         api_key=config.gemini_api_key,
         model=config.gemini_model,
-        system_prompt=SYSTEM_PROMPT,
+        system_prompt=build_system_prompt,
         temperature=config.gemini_temperature,
         max_output_tokens=config.gemini_max_output_tokens,
         timeout_seconds=config.gemini_timeout_seconds,

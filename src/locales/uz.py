@@ -36,6 +36,32 @@ HELP_MSG = (
 
 COMING_SOON = "🔒 Bu funksiya tez orada qo'shiladi"
 
+FEATURE_HELP_CALENDAR = (
+    "📅 *Calendar*\n\n"
+    "Menga oddiy gap bilan ayting, men o'zim qo'shaman:\n\n"
+    "• _Ertaga 15:00 ga Davron bilan uchrashuv qo'sh, 30 daqiqa_\n"
+    "• _Yakshanba 10:00 da yig'ilish bor_\n"
+    "• _Mening yaqin uchrashuvlarimni ko'rsat_\n"
+    "• _Bugun nima rejam bor?_\n\n"
+    "Eslatma Google Calendar app/email orqali avtomatik keladi (10 daqiqa oldin)."
+)
+
+FEATURE_HELP_GMAIL = (
+    "✉️ *Gmail*\n\n"
+    "Misol:\n\n"
+    "• _ahmed@example.com ga 'Salom, ertaga uchrashamizmi?' deb xat yubor_\n"
+    "• _Oxirgi 5 ta xatimni ko'rsat_\n"
+    "• _Bossimdan kelgan oxirgi emailni ko'rsat_"
+)
+
+FEATURE_HELP_DRIVE = (
+    "💾 *Drive*\n\n"
+    "Misol:\n\n"
+    "• _eslatma.txt nomi bilan saqla: TODO ro'yxati 1. Sotuv 2. Hisobot_\n"
+    "• _'hisobot' so'zli fayllarimni topib ber_\n\n"
+    "Eslatma: bot faqat o'zi yaratgan fayllarni ko'ra oladi."
+)
+
 RATE_LIMITED_MSG = "⏱ Juda tez yozyapsiz. Iltimos, biroz kuting va qayta urinib ko'ring."
 
 GENERIC_ERROR_MSG = (

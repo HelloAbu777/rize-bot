@@ -1,9 +1,15 @@
 """Google OAuth helpers: state signing, auth URL, code exchange."""
 
 import logging
-from datetime import UTC
+import os
 
-from itsdangerous import BadSignature, SignatureExpired, URLSafeTimedSerializer
+# Google may return scopes in a different order or expand 'email' to
+# 'userinfo.email'. Tell oauthlib to relax the scope-equality check.
+os.environ.setdefault("OAUTHLIB_RELAX_TOKEN_SCOPE", "1")
+
+from datetime import UTC  # noqa: E402
+
+from itsdangerous import BadSignature, SignatureExpired, URLSafeTimedSerializer  # noqa: E402
 
 logger = logging.getLogger(__name__)
 
