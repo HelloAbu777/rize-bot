@@ -2,15 +2,13 @@
 
 WELCOME_MSG = (
     "👋 Assalomu alaykum, {first_name}!\n\n"
-    "Men — R.I.Z.E, sizning shaxsiy AI yordamchingiz.\n\n"
-    "Hozir men hali rivojlanish bosqichidaman.\n"
-    "Yaqin orada quyidagi imkoniyatlar qo'shiladi:\n\n"
-    "🤖 AI bilan suhbat\n"
-    "🎤 Ovozli xabarlar\n"
+    "Men — R.I.Z.E, sizning AI yordamchingiz.\n"
+    "Menga to'g'ridan-to'g'ri yozing, javob beraman.\n\n"
+    "Yaqin orada:\n"
     "📅 Google Kalendar\n"
     "✉️ Gmail\n"
     "📁 Google Drive\n\n"
-    "Pastdagi tugmalardan foydalaning 👇"
+    "Pastdagi tugmalar — tezkor harakatlar uchun."
 )
 
 SETTINGS_MSG = (
@@ -26,34 +24,43 @@ SETTINGS_MSG = (
 HELP_MSG = (
     "ℹ️ Yordam\n\n"
     "R.I.Z.E — AI asosida ishlaydigan Telegram yordamchi bot.\n\n"
+    "Foydalanish:\n"
+    "Shunchaki menga yozing, men javob beraman.\n\n"
     "Buyruqlar:\n"
     "/start — botni qayta ishga tushirish\n"
-    "/help — yordam\n\n"
+    "/help — yordam\n"
+    "/settings — profil\n\n"
     "Savol yoki taklif bo'lsa: @{support_username}\n\n"
     "Versiya: {app_version}"
 )
 
 COMING_SOON = "🔒 Bu funksiya tez orada qo'shiladi"
 
-UNKNOWN_TEXT_MSG = (
-    "Hozircha men faqat tugmalar orqali ishlayman.\n" "Asosiy menyuga qaytish uchun /start bosing."
-)
+RATE_LIMITED_MSG = "⏱ Juda tez yozyapsiz. Iltimos, biroz kuting va qayta urinib ko'ring."
 
 GENERIC_ERROR_MSG = (
     "⚠️ Kutilmagan xato yuz berdi. Iltimos, qayta urinib ko'ring.\n"
     "Agar muammo davom etsa, /start bosing."
 )
 
-STALE_MENU_MSG = "Bu menyu eskirgan, /start bosing"
+AI_UNAVAILABLE_MSG = "⚠️ AI hozir mavjud emas. Iltimos, biroz vaqtdan keyin qayta urinib ko'ring."
 
-# Button labels
-BTN_AI_CHAT = "🤖 AI bilan suhbat"
-BTN_VOICE = "🎤 Ovozli xabar"
-BTN_CALENDAR = "📅 Kalendar"
+NON_TEXT_MSG = "Hozir men faqat matn bilan ishlayman.\nRasm, fayl yoki ovoz yaqin orada qo'shiladi."
+
+CLEAR_CONFIRM_MSG = "🧹 Suhbat tarixini o'chirishga aminmisiz?"
+CLEAR_DONE_MSG = "✨ Suhbat tarixi tozalandi. Yangi suhbatni boshlashingiz mumkin."
+CLEAR_CANCELLED_MSG = "Bekor qilindi."
+
+# Action panel button labels
+BTN_CALENDAR = "📅 Calendar"
 BTN_GMAIL = "✉️ Gmail"
-BTN_DRIVE = "📁 Drive"
-BTN_SETTINGS = "⚙️ Sozlamalar"
-BTN_HELP = "ℹ️ Yordam"
-BTN_BACK = "⬅️ Orqaga"
+BTN_DRIVE = "💾 Drive"
+BTN_GOOGLE_LINK = "🔐 Google ulash"
+BTN_HELP = "💡 Yordam"
+BTN_CLEAR = "🧹 Tarixni tozalash"
+
+# Confirm buttons
+BTN_CONFIRM_YES = "✅ Ha, tozalash"
+BTN_CONFIRM_NO = "❌ Yo'q"
 
 USERNAME_NONE = "yo'q"
