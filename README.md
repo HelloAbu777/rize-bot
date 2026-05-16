@@ -1,7 +1,7 @@
 # R.I.Z.E — Telegram AI Yordamchi
 
 R.I.Z.E — Telegram orqali ishlaydigan AI yordamchi bot. Bosqichma-bosqich quriladi.
-Hozirgi versiya: **Bosqich 0** (skelet, foydalanuvchilar bazasi, asosiy menyu).
+Hozirgi versiya: **Bosqich 1** (AI suhbat — Google Gemini).
 
 ## Talablar
 
@@ -46,6 +46,7 @@ notepad .env
 - `BOT_TOKEN` — BotFather'dan olingan token
 - `DB_PASSWORD` — siz tanlagan parol
 - `SUPPORT_USERNAME` — sizning Telegram username (`@` siz)
+- `GEMINI_API_KEY` — Google AI Studio'dan olinadi (https://aistudio.google.com/apikey)
 
 Testlar uchun `.env.test` ni ham yarating:
 
@@ -103,7 +104,7 @@ rize_bot/
 ## Bosqichlar (roadmap)
 
 - ✅ **Bosqich 0** — Loyiha skeleti, DB, foydalanuvchilar, asosiy menyu
-- ⏳ Bosqich 1 — AI suhbat (matn)
+- ✅ **Bosqich 1** — AI suhbat (Google Gemini)
 - ⏳ Bosqich 2 — Ovoz xabarlari + transkripsiya
 - ⏳ Bosqich 3 — Google OAuth
 - ⏳ Bosqich 4 — Google Calendar
