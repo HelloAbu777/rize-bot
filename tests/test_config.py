@@ -73,6 +73,12 @@ def test_masked_bot_token():
         ai_history_limit=200,
         ai_conversation_timeout_hours=24,
         ai_rate_limit_per_minute=20,
+        google_client_id="",
+        google_client_secret="",
+        google_redirect_uri="http://localhost:8080/oauth/callback",
+        oauth_callback_host="127.0.0.1",
+        oauth_callback_port=8080,
+        token_encryption_key="",
     )
     assert config.masked_bot_token() == "****MNOP"
 

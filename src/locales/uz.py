@@ -53,6 +53,24 @@ VOICE_LISTENING_MSG = "🎙 Eshityapman..."
 VOICE_TRANSCRIBED_PREFIX = "🎙 Sizning ovozingiz: "
 VOICE_ERROR_MSG = "⚠️ Ovozni tushunolmadim. Iltimos, qayta urinib ko'ring yoki matn yozing."
 
+GOOGLE_LINK_PROMPT = (
+    "🔐 Google akkauntingizni ulash uchun pastdagi havoladan o'ting:\n\n"
+    "{url}\n\n"
+    "Ruxsat berganingizdan so'ng, brauzerda muvaffaqiyat sahifasi ko'rinadi va shu yerga "
+    "qaytishingiz mumkin. Havola 10 daqiqada amal qiladi."
+)
+GOOGLE_NOT_CONFIGURED_MSG = (
+    "⚠️ Google integratsiyasi hozir sozlanmagan. Administrator bilan bog'laning."
+)
+GOOGLE_ALREADY_CONNECTED_MSG = (
+    "✅ Sizning Google akkauntingiz allaqachon ulangan.\n"
+    "Boshqa akkauntga ulash uchun /disconnect yuboring, keyin qayta urinib ko'ring."
+)
+GOOGLE_DISCONNECTED_MSG = "✅ Google akkaunti uzildi."
+GOOGLE_NOTHING_TO_DISCONNECT = "ℹ️ Hech qanday Google akkaunti ulanmagan."
+GOOGLE_LINKED_LABEL = "🟢 Bog'langan"
+GOOGLE_UNLINKED_LABEL = "⚪️ Bog'lanmagan"
+
 CLEAR_CONFIRM_MSG = "🧹 Suhbat tarixini o'chirishga aminmisiz?"
 CLEAR_DONE_MSG = "✨ Suhbat tarixi tozalandi. Yangi suhbatni boshlashingiz mumkin."
 CLEAR_CANCELLED_MSG = "Bekor qilindi."

@@ -32,3 +32,13 @@ CREATE TABLE IF NOT EXISTS messages (
 
 CREATE INDEX IF NOT EXISTS idx_messages_conversation_created
     ON messages(conversation_id, created_at);
+
+CREATE TABLE IF NOT EXISTS google_tokens (
+    user_id              BIGINT PRIMARY KEY REFERENCES users(telegram_id) ON DELETE CASCADE,
+    encrypted_access     TEXT NOT NULL,
+    encrypted_refresh    TEXT NOT NULL,
+    scopes               TEXT NOT NULL,
+    expires_at           TIMESTAMPTZ NOT NULL,
+    connected_at         TIMESTAMPTZ DEFAULT NOW(),
+    updated_at           TIMESTAMPTZ DEFAULT NOW()
+);

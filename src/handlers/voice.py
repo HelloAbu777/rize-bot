@@ -79,9 +79,7 @@ async def voice_handler(update: Update, context: ContextTypes.DEFAULT_TYPE) -> N
         await update.message.reply_text(uz.GENERIC_ERROR_MSG, reply_markup=build_action_panel())
         return
 
-    full_reply = (
-        f"{uz.VOICE_TRANSCRIBED_PREFIX}{transcript}\n\n{reply}" if transcript else reply
-    )
+    full_reply = f"{uz.VOICE_TRANSCRIBED_PREFIX}{transcript}\n\n{reply}" if transcript else reply
 
     await update.message.reply_text(full_reply, reply_markup=build_action_panel())
     logger.debug("Replied to voice from user %s in conversation %s", user_id, conv["id"])

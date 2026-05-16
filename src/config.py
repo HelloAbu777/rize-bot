@@ -30,9 +30,19 @@ class Config:
     ai_history_limit: int
     ai_conversation_timeout_hours: int
     ai_rate_limit_per_minute: int
+    # Google OAuth (optional — only required when Google features enabled)
+    google_client_id: str
+    google_client_secret: str
+    google_redirect_uri: str
+    oauth_callback_host: str
+    oauth_callback_port: int
+    token_encryption_key: str
 
     def masked_bot_token(self) -> str:
         return "****" + self.bot_token[-4:]
+
+    def google_oauth_enabled(self) -> bool:
+        return bool(self.google_client_id and self.google_client_secret)
 
 
 def load_config(env_path: Path | str = ".env") -> Config:
@@ -70,4 +80,11 @@ def load_config(env_path: Path | str = ".env") -> Config:
         ai_history_limit=int(values.get("AI_HISTORY_LIMIT") or 200),
         ai_conversation_timeout_hours=int(values.get("AI_CONVERSATION_TIMEOUT_HOURS") or 24),
         ai_rate_limit_per_minute=int(values.get("AI_RATE_LIMIT_PER_MINUTE") or 20),
+        google_client_id=values.get("GOOGLE_CLIENT_ID") or "",
+        google_client_secret=values.get("GOOGLE_CLIENT_SECRET") or "",
+        google_redirect_uri=values.get("GOOGLE_REDIRECT_URI")
+        or "http://localhost:8080/oauth/callback",
+        oauth_callback_host=values.get("OAUTH_CALLBACK_HOST") or "127.0.0.1",
+        oauth_callback_port=int(values.get("OAUTH_CALLBACK_PORT") or 8080),
+        token_encryption_key=values.get("TOKEN_ENCRYPTION_KEY") or "",
     )

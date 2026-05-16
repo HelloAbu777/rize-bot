@@ -1,5 +1,7 @@
+import asyncio
 import logging
 
+import uvicorn
 from telegram import Update
 from telegram.ext import (
     Application,
@@ -14,6 +16,8 @@ from src.ai.prompts import SYSTEM_PROMPT
 from src.ai.rate_limiter import RateLimiter
 from src.config import load_config
 from src.database.pool import close_pool, create_pool, init_schema
+from src.gauth.oauth import make_state_serializer
+from src.gauth.tokens import TokenCipher
 from src.handlers.ai_chat import ai_chat_handler
 from src.handlers.clear import (
     clear_confirm_handler,
@@ -21,6 +25,10 @@ from src.handlers.clear import (
     clear_yes_handler,
 )
 from src.handlers.errors import error_handler
+from src.handlers.google_link import (
+    google_disconnect_command_handler,
+    google_link_handler,
+)
 from src.handlers.help import help_callback_handler, help_command_handler
 from src.handlers.non_text import non_text_handler
 from src.handlers.settings import settings_command_handler
@@ -28,6 +36,7 @@ from src.handlers.start import start_handler
 from src.handlers.stubs import stub_handler
 from src.handlers.voice import voice_handler
 from src.logger import setup_logger
+from src.webserver import build_app
 
 logger = logging.getLogger(__name__)
 
@@ -57,6 +66,35 @@ async def post_init(application: Application) -> None:
     rate_limiter = RateLimiter(max_per_minute=config.ai_rate_limit_per_minute)
     application.bot_data["rate_limiter"] = rate_limiter
 
+    state_serializer = make_state_serializer(config.bot_token)
+    application.bot_data["state_serializer"] = state_serializer
+
+    if config.google_oauth_enabled():
+        cipher = TokenCipher(config.token_encryption_key)
+        application.bot_data["token_cipher"] = cipher
+
+        app = build_app(config, pool, cipher, state_serializer)
+        uv_config = uvicorn.Config(
+            app,
+            host=config.oauth_callback_host,
+            port=config.oauth_callback_port,
+            log_level="warning",
+            access_log=False,
+        )
+        server = uvicorn.Server(uv_config)
+        application.bot_data["uvicorn_server"] = server
+        task = asyncio.create_task(server.serve())
+        application.bot_data["uvicorn_task"] = task
+        logger.info(
+            "OAuth callback server listening on %s:%s",
+            config.oauth_callback_host,
+            config.oauth_callback_port,
+        )
+    else:
+        logger.info(
+            "Google OAuth not configured (GOOGLE_CLIENT_ID empty) — skipping callback server"
+        )
+
     logger.info(
         "R.I.Z.E bot started (version=%s, token=%s, model=%s)",
         config.app_version,
@@ -66,6 +104,16 @@ async def post_init(application: Application) -> None:
 
 
 async def post_shutdown(application: Application) -> None:
+    server = application.bot_data.get("uvicorn_server")
+    task = application.bot_data.get("uvicorn_task")
+    if server is not None:
+        server.should_exit = True
+    if task is not None:
+        try:
+            await asyncio.wait_for(task, timeout=5)
+        except (TimeoutError, asyncio.CancelledError):
+            task.cancel()
+
     pool = application.bot_data.get("db_pool")
     if pool:
         await close_pool(pool)
@@ -94,12 +142,14 @@ def main() -> None:
     application.add_handler(CommandHandler("start", start_handler))
     application.add_handler(CommandHandler("help", help_command_handler))
     application.add_handler(CommandHandler("settings", settings_command_handler))
+    application.add_handler(CommandHandler("disconnect", google_disconnect_command_handler))
 
     # Callbacks
     application.add_handler(CallbackQueryHandler(help_callback_handler, pattern="^menu:help$"))
     application.add_handler(CallbackQueryHandler(clear_confirm_handler, pattern="^clear:confirm$"))
     application.add_handler(CallbackQueryHandler(clear_yes_handler, pattern="^clear:yes$"))
     application.add_handler(CallbackQueryHandler(clear_no_handler, pattern="^clear:no$"))
+    application.add_handler(CallbackQueryHandler(google_link_handler, pattern="^stub:google_link$"))
     application.add_handler(CallbackQueryHandler(stub_handler, pattern="^stub:"))
 
     # Text -> AI
@@ -108,7 +158,7 @@ def main() -> None:
     # Voice -> AI multimodal
     application.add_handler(MessageHandler(filters.VOICE, voice_handler))
 
-    # Other non-text media (photo, audio file, document, sticker)
+    # Other non-text media
     application.add_handler(
         MessageHandler(
             filters.PHOTO | filters.AUDIO | filters.Document.ALL | filters.Sticker.ALL,
