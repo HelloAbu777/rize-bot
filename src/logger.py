@@ -30,4 +30,6 @@ def setup_logger(log_level: str = "INFO", log_file: str = "logs/rize_bot.log") -
     root.addHandler(file_handler)
 
     logging.getLogger("httpx").setLevel(logging.WARNING)
+    logging.getLogger("httpcore").setLevel(logging.WARNING)
     logging.getLogger("telegram").setLevel(logging.INFO)
+    logging.getLogger("asyncio").setLevel(logging.INFO)
