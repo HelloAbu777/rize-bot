@@ -55,6 +55,10 @@ def main() -> None:
     application = (
         Application.builder()
         .token(config.bot_token)
+        .connect_timeout(30.0)
+        .read_timeout(30.0)
+        .write_timeout(30.0)
+        .pool_timeout(30.0)
         .post_init(post_init)
         .post_shutdown(post_shutdown)
         .build()
