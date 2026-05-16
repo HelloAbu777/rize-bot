@@ -1,6 +1,7 @@
 python-telegram-bot==21.6
 asyncpg==0.29.0
 python-dotenv==1.0.1
+google-genai==1.0.0
 pytest==8.3.3
 pytest-asyncio==0.24.0
 ruff==0.6.9
