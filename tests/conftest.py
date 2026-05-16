@@ -18,6 +18,6 @@ async def db_pool():
     )
     await init_schema(pool)
     async with pool.acquire() as conn:
-        await conn.execute("TRUNCATE TABLE users RESTART IDENTITY CASCADE")
+        await conn.execute("TRUNCATE TABLE messages, conversations, users RESTART IDENTITY CASCADE")
     yield pool
     await close_pool(pool)
