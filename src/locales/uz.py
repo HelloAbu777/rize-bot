@@ -97,6 +97,8 @@ GOOGLE_NOTHING_TO_DISCONNECT = "ℹ️ Hech qanday Google akkaunti ulanmagan."
 GOOGLE_LINKED_LABEL = "🟢 Bog'langan"
 GOOGLE_UNLINKED_LABEL = "⚪️ Bog'lanmagan"
 
+REMINDER_MSG = "🔔 *{minutes} daqiqadan keyin uchrashuvingiz bor*\n\n" "📌 {title}\n" "🕒 {time}"
+
 CLEAR_CONFIRM_MSG = "🧹 Suhbat tarixini o'chirishga aminmisiz?"
 CLEAR_DONE_MSG = "✨ Suhbat tarixi tozalandi. Yangi suhbatni boshlashingiz mumkin."
 CLEAR_CANCELLED_MSG = "Bekor qilindi."

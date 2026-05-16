@@ -42,3 +42,12 @@ CREATE TABLE IF NOT EXISTS google_tokens (
     connected_at         TIMESTAMPTZ DEFAULT NOW(),
     updated_at           TIMESTAMPTZ DEFAULT NOW()
 );
+
+CREATE TABLE IF NOT EXISTS event_reminders_sent (
+    user_id    BIGINT NOT NULL REFERENCES users(telegram_id) ON DELETE CASCADE,
+    event_id   VARCHAR(256) NOT NULL,
+    sent_at    TIMESTAMPTZ DEFAULT NOW(),
+    PRIMARY KEY (user_id, event_id)
+);
+
+CREATE INDEX IF NOT EXISTS idx_event_reminders_sent_at ON event_reminders_sent(sent_at);

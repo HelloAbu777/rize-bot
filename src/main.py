@@ -28,6 +28,7 @@ from src.handlers.settings import settings_command_handler
 from src.handlers.start import start_handler
 from src.handlers.voice import voice_handler
 from src.logger import setup_logger
+from src.reminders import reminder_loop
 from src.tools import calendar as calendar_tools
 from src.tools import drive as drive_tools
 from src.tools import gmail as gmail_tools
@@ -93,6 +94,10 @@ async def post_init(application: Application) -> None:
             config.oauth_callback_host,
             config.oauth_callback_port,
         )
+
+        reminder_task = asyncio.create_task(reminder_loop(pool, cipher, application.bot, config))
+        application.bot_data["reminder_task"] = reminder_task
+        logger.info("Reminder loop started")
     else:
         logger.info(
             "Google OAuth not configured (GOOGLE_CLIENT_ID empty) — skipping callback server"
@@ -107,6 +112,14 @@ async def post_init(application: Application) -> None:
 
 
 async def post_shutdown(application: Application) -> None:
+    import contextlib
+
+    reminder_task = application.bot_data.get("reminder_task")
+    if reminder_task is not None:
+        reminder_task.cancel()
+        with contextlib.suppress(asyncio.CancelledError, Exception):
+            await reminder_task
+
     server = application.bot_data.get("uvicorn_server")
     task = application.bot_data.get("uvicorn_task")
     if server is not None:
